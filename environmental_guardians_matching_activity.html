@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Environmental Guardians: Match It!</title>
+<style>
+  :root {
+    --green:#246b45; --leaf:#dff1df; --blue:#dff2fa; --sky:#287b9e;
+    --cream:#fffdf5; --ink:#24382e; --gold:#f3cf68; --white:#fff;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:22px 14px 32px; font-family:Arial,Helvetica,sans-serif;
+    color:var(--ink); background:linear-gradient(145deg,#eaf6e8,#e8f5fb 55%,#f8f5e8);
+  }
+  .wrap { max-width:900px; margin:0 auto; }
+  header {
+    text-align:center; background:var(--cream); border:3px solid #b8d9b7;
+    border-radius:22px; padding:22px 18px; box-shadow:0 5px 0 #c9dfc7;
+  }
+  .earth { font-size:42px; line-height:1; }
+  h1 { color:var(--green); font-size:clamp(27px,5vw,39px); margin:9px 0 6px; }
+  header p { margin:0; font-size:17px; line-height:1.45; }
+  .instructions {
+    margin:18px 0; padding:14px 17px; border-radius:15px; background:#fff;
+    border-left:6px solid var(--sky); font-size:16px; line-height:1.5;
+  }
+  .progress-row { display:flex; justify-content:space-between; gap:10px; align-items:center; margin:15px 2px 8px; font-weight:bold; }
+  .track { height:12px; background:#d7e7dc; border-radius:20px; overflow:hidden; }
+  .fill { height:100%; width:0%; background:linear-gradient(90deg,#39945d,#69b8a0); transition:width .25s; }
+  .columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; }
+  .panel { background:rgba(255,255,255,.92); border-radius:18px; padding:15px; border:2px solid #d4e5d5; }
+  .panel h2 { margin:0 0 12px; font-size:20px; color:var(--green); }
+  .choice {
+    width:100%; display:block; text-align:left; margin:9px 0; padding:14px 13px;
+    min-height:66px; border:2px solid #d3e1d7; border-radius:13px; background:#fff;
+    color:var(--ink); font-size:16px; line-height:1.35; cursor:pointer;
+    transition:transform .12s,border-color .12s,background .12s;
+  }
+  .choice:hover { transform:translateY(-1px); border-color:#80b995; }
+  .choice.selected { border:3px solid var(--sky); background:#eaf7fc; }
+  .choice.matched { border:2px solid #65a87b; background:#eaf6eb; cursor:default; }
+  .choice:disabled { opacity:1; color:var(--ink); }
+  .tag { display:inline-block; font-weight:bold; color:var(--green); margin-right:7px; }
+  .right .choice { background:#f9fcff; border-color:#d0e3eb; }
+  .right .choice.selected { border:3px solid var(--sky); background:#eaf7fc; }
+  .feedback { min-height:52px; margin:16px 0 8px; padding:13px 15px; border-radius:13px; background:#fff; font-weight:bold; line-height:1.4; }
+  .feedback.good { background:#e7f6e9; color:#205c38; }
+  .feedback.try { background:#fff4dc; color:#775516; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:12px; }
+  button.action {
+    border:0; border-radius:999px; padding:12px 21px; font-size:16px; font-weight:bold;
+    cursor:pointer; background:var(--green); color:white;
+  }
+  button.action.secondary { background:#e5eee7; color:var(--green); border:2px solid #bdd5c2; }
+  button.action:focus-visible,.choice:focus-visible { outline:3px solid #e3b63d; outline-offset:3px; }
+  .finish { display:none; margin-top:18px; padding:20px; text-align:center; background:#fffdf3; border:2px solid #e7d58c; border-radius:18px; }
+  .finish h2 { color:var(--green); margin:0 0 8px; }
+  .small { font-size:13px; color:#52665a; text-align:center; margin-top:16px; }
+  @media(max-width:650px) {
+    .columns { grid-template-columns:1fr; }
+    .panel h2 { font-size:18px; }
+    .choice { min-height:58px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="earth" aria-hidden="true">🌎 ♻️</div>
+    <h1>Environmental Guardians: Match It!</h1>
+    <p>Learn how to care for Earth by matching each word to its meaning.</p>
+  </header>
+
+  <div class="instructions">
+    <strong>How to play:</strong> Choose one word on the left. Then choose the meaning that matches it on the right. You can play on a computer, tablet, or phone!
+  </div>
+
+  <div class="progress-row">
+    <span id="progressText">Matches: 0 of 6</span>
+    <span id="percentText">0%</span>
+  </div>
+  <div class="track" aria-label="Activity progress"><div class="fill" id="progressFill"></div></div>
+
+  <div class="columns">
+    <section class="panel">
+      <h2>🌱 Words</h2>
+      <div id="terms"></div>
+    </section>
+    <section class="panel right">
+      <h2>💡 Meanings</h2>
+      <div id="definitions"></div>
+    </section>
+  </div>
+
+  <div id="feedback" class="feedback" role="status" aria-live="polite">Pick a word to get started!</div>
+  <div class="controls">
+    <button class="action" id="checkBtn">Check my match</button>
+    <button class="action secondary" id="resetBtn">Start again</button>
+  </div>
+
+  <div class="finish" id="finish">
+    <h2>🌳 Great work, Environmental Guardian!</h2>
+    <p id="finishText">You matched all the words!</p>
+    <p>Remember: small actions can make a big difference.</p>
+    <button class="action" id="playAgainBtn">Play again</button>
+  </div>
+  <p class="small">Environmental Guardians • Grade 3 Learning Activity</p>
+</div>
+
+<script>
+const pairs = [
+  {term:"Recycle", definition:"Use old materials to make new things."},
+  {term:"Reuse", definition:"Use something again instead of throwing it away."},
+  {term:"Save water", definition:"Turn off the faucet when you do not need it."},
+  {term:"Pollution", definition:"Harmful things that make air, water, or land dirty."},
+  {term:"Litter", definition:"Trash left on the ground instead of in a bin."},
+  {term:"Protect nature", definition:"Care for plants, animals, and the places where they live."}
+];
+
+let selectedTerm = null;
+let selectedDefinition = null;
+let matched = new Set();
+let currentOrder = [];
+
+const termsEl = document.getElementById("terms");
+const defsEl = document.getElementById("definitions");
+const feedbackEl = document.getElementById("feedback");
+
+function shuffle(array) {
+  const copy = [...array];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function render() {
+  termsEl.innerHTML = "";
+  defsEl.innerHTML = "";
+  pairs.forEach((pair, index) => {
+    const btn = document.createElement("button");
+    btn.className = "choice" + (selectedTerm === index ? " selected" : "") + (matched.has(index) ? " matched" : "");
+    btn.disabled = matched.has(index);
+    btn.innerHTML = `<span class="tag">${index + 1}.</span>${pair.term}`;
+    btn.addEventListener("click", () => {
+      selectedTerm = index;
+      feedbackEl.className = "feedback";
+      feedbackEl.textContent = "Now choose the meaning that matches " + pair.term + ".";
+      render();
+    });
+    termsEl.appendChild(btn);
+  });
+  currentOrder.forEach((pairIndex, displayIndex) => {
+    const btn = document.createElement("button");
+    btn.className = "choice" + (selectedDefinition === pairIndex ? " selected" : "") + (matched.has(pairIndex) ? " matched" : "");
+    btn.disabled = matched.has(pairIndex);
+    btn.innerHTML = `<span class="tag">${String.fromCharCode(65 + displayIndex)}.</span>${pairs[pairIndex].definition}`;
+    btn.addEventListener("click", () => {
+      selectedDefinition = pairIndex;
+      feedbackEl.className = "feedback";
+      feedbackEl.textContent = "Press “Check my match” to see if you are right.";
+      render();
+    });
+    defsEl.appendChild(btn);
+  });
+  const count = matched.size;
+  document.getElementById("progressText").textContent = `Matches: ${count} of ${pairs.length}`;
+  document.getElementById("percentText").textContent = `${Math.round(count / pairs.length * 100)}%`;
+  document.getElementById("progressFill").style.width = `${count / pairs.length * 100}%`;
+  if (count === pairs.length) {
+    document.getElementById("finish").style.display = "block";
+    document.getElementById("finishText").textContent = `You matched all ${pairs.length} words. Excellent work!`;
+  }
+}
+function checkMatch() {
+  if (selectedTerm === null || selectedDefinition === null) {
+    feedbackEl.className = "feedback try";
+    feedbackEl.textContent = "Choose one word and one meaning first.";
+    return;
+  }
+  if (selectedTerm === selectedDefinition) {
+    matched.add(selectedTerm);
+    feedbackEl.className = "feedback good";
+    feedbackEl.textContent = "That is a match! Great job. Choose another word.";
+    selectedTerm = null;
+    selectedDefinition = null;
+    render();
+  } else {
+    feedbackEl.className = "feedback try";
+    feedbackEl.textContent = "Not quite. Try again! Think about what the word means.";
+  }
+}
+function resetGame() {
+  selectedTerm = null;
+  selectedDefinition = null;
+  matched = new Set();
+  currentOrder = shuffle(pairs.map((_, i) => i));
+  document.getElementById("finish").style.display = "none";
+  feedbackEl.className = "feedback";
+  feedbackEl.textContent = "Pick a word to get started!";
+  render();
+}
+document.getElementById("checkBtn").addEventListener("click", checkMatch);
+document.getElementById("resetBtn").addEventListener("click", resetGame);
+document.getElementById("playAgainBtn").addEventListener("click", resetGame);
+resetGame();
+</script>
+</body>
+</html>
